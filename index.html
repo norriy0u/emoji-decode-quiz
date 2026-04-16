@@ -1,0 +1,1025 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>EmojiQ — Guess the Movie from Emojis</title>
+<meta name="description" content="Can you guess the movie, show, or song from emojis? 7 categories, Bollywood to Anime. The ultimate emoji quiz.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Righteous&family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+:root{
+  --bg:#0D0D0D;
+  --white:#FFFFFF;
+  --cat-color:#FFE000;
+  --font-q:'Righteous',cursive;
+  --font-ui:'Nunito',sans-serif;
+}
+
+html,body{
+  height:100%;overflow:hidden;
+  background:var(--bg);color:var(--white);
+  font-family:var(--font-ui);
+  -webkit-tap-highlight-color:transparent;
+  user-select:none;
+}
+
+/* ===== CONFETTI CANVAS ===== */
+#confetti-bg{position:fixed;inset:0;z-index:0;pointer-events:none}
+#confetti-burst{position:fixed;inset:0;z-index:50;pointer-events:none}
+
+/* ===== SCREENS ===== */
+.scr{
+  position:absolute;inset:0;
+  display:none;flex-direction:column;
+  align-items:center;justify-content:center;
+  padding:20px;z-index:10;
+}
+.scr.on{display:flex}
+
+/* Wipe transition overlay */
+#wipe{
+  position:fixed;inset:0;z-index:60;pointer-events:none;
+  background:var(--cat-color);
+  transform:translateX(-101%);
+  transition:none;
+}
+#wipe.go{transform:translateX(0);transition:transform 0.35s cubic-bezier(0.7,0,0.3,1)}
+#wipe.out{transform:translateX(101%);transition:transform 0.35s cubic-bezier(0.7,0,0.3,1) 0.05s}
+
+/* ===== HUD ===== */
+.hud{
+  position:fixed;top:0;left:0;right:0;
+  display:none;justify-content:space-between;align-items:center;
+  padding:14px 20px;z-index:40;
+  background:linear-gradient(180deg,rgba(13,13,13,0.95) 0%,transparent 100%);
+}
+.hud.on{display:flex}
+
+.hud-cat{
+  font-family:var(--font-q);font-size:0.8rem;
+  letter-spacing:2px;opacity:0.5;
+}
+.hud-dots{display:flex;gap:6px}
+.dot{
+  width:10px;height:10px;border-radius:50%;
+  background:rgba(255,255,255,0.1);
+  border:1.5px solid rgba(255,255,255,0.15);
+  transition:all 0.3s ease;
+}
+.dot.done{background:var(--cat-color);border-color:var(--cat-color)}
+.dot.wrong{background:#FF3366;border-color:#FF3366}
+.dot.cur{border-color:var(--cat-color);box-shadow:0 0 10px var(--cat-color)}
+
+.hud-score{
+  font-family:var(--font-q);font-size:1rem;
+  letter-spacing:2px;color:var(--cat-color);
+}
+
+/* ============================================ */
+/*  LANDING                                     */
+/* ============================================ */
+#landing{z-index:11}
+
+.land-title{
+  font-family:var(--font-q);
+  font-size:clamp(3rem,10vw,5.5rem);
+  line-height:1;letter-spacing:2px;
+  background:linear-gradient(135deg,#FF6B6B,#FFE66D,#4ECDC4,#A855F7,#FF6B6B);
+  background-size:300% 300%;
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  background-clip:text;
+  animation:gradShift 4s ease-in-out infinite;
+  text-align:center;
+}
+@keyframes gradShift{
+  0%,100%{background-position:0% 50%}
+  50%{background-position:100% 50%}
+}
+.land-sub{
+  font-size:clamp(0.8rem,2vw,1rem);
+  color:rgba(255,255,255,0.3);
+  letter-spacing:4px;text-transform:uppercase;
+  margin-top:8px;margin-bottom:clamp(30px,5vh,50px);
+  text-align:center;
+}
+
+/* ============================================ */
+/*  CATEGORY BUBBLES                            */
+/* ============================================ */
+.bubbles{
+  display:flex;flex-wrap:wrap;justify-content:center;
+  gap:clamp(12px,2vw,18px);
+  max-width:600px;
+}
+
+.bubble{
+  width:clamp(100px,14vw,130px);
+  height:clamp(100px,14vw,130px);
+  border-radius:50%;
+  display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  cursor:pointer;
+  position:relative;
+  transition:all 0.5s cubic-bezier(0.34,1.56,0.64,1);
+  animation:float var(--dur,4s) ease-in-out var(--del,0s) infinite;
+  box-shadow:0 8px 30px rgba(0,0,0,0.4);
+}
+
+@keyframes float{
+  0%,100%{transform:translateY(0)}
+  50%{transform:translateY(-12px)}
+}
+
+.bubble:hover{
+  transform:translateY(-16px) scale(1.12) !important;
+  box-shadow:0 16px 50px rgba(0,0,0,0.5);
+  z-index:5;
+}
+.bubble:active{transform:scale(0.9) !important}
+
+/* Pop animation */
+.bubble.pop{
+  animation:bubblePop 0.5s ease-out forwards !important;
+}
+@keyframes bubblePop{
+  0%{transform:scale(1);opacity:1;filter:blur(0)}
+  50%{transform:scale(1.3);opacity:0.6;filter:blur(2px)}
+  100%{transform:scale(0);opacity:0;filter:blur(8px)}
+}
+.bubble.shrink{
+  animation:bubbleShrink 0.4s ease-in forwards !important;
+}
+@keyframes bubbleShrink{
+  to{transform:scale(0);opacity:0}
+}
+
+.bub-icon{font-size:clamp(1.8rem,4vw,2.5rem)}
+.bub-name{
+  font-weight:800;font-size:clamp(0.55rem,1.2vw,0.7rem);
+  letter-spacing:1px;margin-top:4px;
+  text-shadow:0 1px 4px rgba(0,0,0,0.5);
+}
+
+/* ============================================ */
+/*  QUESTION SCREEN                             */
+/* ============================================ */
+#question{gap:clamp(16px,3vh,30px)}
+
+.emoji-row{
+  display:flex;gap:clamp(6px,2vw,16px);
+  justify-content:center;flex-wrap:wrap;
+  min-height:80px;
+}
+
+.emoji-char{
+  font-size:clamp(3rem,10vw,5rem);
+  opacity:0;transform:translateY(-40px) scale(0.5);
+  animation:emojiDrop 0.5s cubic-bezier(0.34,1.56,0.64,1) forwards;
+  filter:drop-shadow(0 6px 12px rgba(0,0,0,0.5));
+}
+@keyframes emojiDrop{
+  to{opacity:1;transform:translateY(0) scale(1)}
+}
+
+/* Timer ring */
+.timer-wrap{
+  position:relative;width:90px;height:90px;
+}
+.timer-svg{width:100%;height:100%;transform:rotate(-90deg)}
+.timer-bg{fill:none;stroke:rgba(255,255,255,0.06);stroke-width:5}
+.timer-fg{
+  fill:none;stroke:var(--cat-color);stroke-width:5;
+  stroke-linecap:round;
+  stroke-dasharray:251;stroke-dashoffset:0;
+  transition:stroke-dashoffset 1s linear, stroke 0.3s ease;
+  filter:drop-shadow(0 0 6px var(--cat-color));
+}
+.timer-fg.danger{stroke:#FF3366;filter:drop-shadow(0 0 8px #FF3366)}
+
+.timer-num{
+  position:absolute;inset:0;
+  display:flex;align-items:center;justify-content:center;
+  font-family:var(--font-q);font-size:1.8rem;
+  letter-spacing:2px;
+}
+.timer-num.danger{color:#FF3366;animation:timerShake 0.3s ease-in-out infinite}
+@keyframes timerShake{
+  0%,100%{transform:translateX(0)}
+  25%{transform:translateX(-2px)}
+  75%{transform:translateX(2px)}
+}
+
+/* Answer input */
+.answer-wrap{
+  width:100%;max-width:400px;position:relative;
+}
+.answer-input{
+  width:100%;padding:16px 20px;
+  font-family:var(--font-ui);font-size:clamp(1rem,3vw,1.2rem);
+  font-weight:700;text-align:center;
+  background:rgba(255,255,255,0.04);
+  border:2px solid rgba(255,255,255,0.08);
+  border-radius:14px;color:var(--white);
+  outline:none;
+  transition:border-color 0.3s ease, box-shadow 0.3s ease;
+}
+.answer-input:focus{
+  border-color:var(--cat-color);
+  box-shadow:0 0 20px rgba(255,224,0,0.15);
+}
+.answer-input::placeholder{color:rgba(255,255,255,0.2)}
+
+.answer-input.correct{
+  border-color:#00FF88 !important;
+  box-shadow:0 0 30px rgba(0,255,136,0.2) !important;
+  animation:inputPop 0.3s ease;
+}
+.answer-input.wrong{
+  border-color:#FF3366 !important;
+  box-shadow:0 0 30px rgba(255,51,102,0.2) !important;
+  animation:screenShake 0.4s ease;
+}
+@keyframes inputPop{
+  50%{transform:scale(1.03)}
+  100%{transform:scale(1)}
+}
+@keyframes screenShake{
+  0%,100%{transform:translateX(0)}
+  20%{transform:translateX(-6px)}
+  40%{transform:translateX(6px)}
+  60%{transform:translateX(-4px)}
+  80%{transform:translateX(4px)}
+}
+
+.submit-btn{
+  margin-top:8px;
+  font-family:var(--font-q);font-size:1rem;
+  letter-spacing:3px;
+  padding:14px 40px;
+  background:var(--cat-color);color:#0D0D0D;
+  border:none;border-radius:12px;
+  cursor:pointer;
+  transition:all 0.3s ease;
+  box-shadow:0 4px 20px rgba(255,224,0,0.2);
+}
+.submit-btn:hover{transform:translateY(-2px);box-shadow:0 8px 30px rgba(255,224,0,0.3)}
+.submit-btn:active{transform:scale(0.95)}
+
+/* Correct answer reveal */
+.reveal-text{
+  font-family:var(--font-q);
+  font-size:clamp(1rem,3vw,1.3rem);
+  letter-spacing:1px;
+  opacity:0;transform:scale(0.5);
+  transition:all 0.4s cubic-bezier(0.34,1.56,0.64,1);
+  min-height:30px;
+}
+.reveal-text.show{opacity:1;transform:scale(1)}
+
+/* +1 float particles */
+.plus-one{
+  position:fixed;
+  font-family:var(--font-q);font-size:1.5rem;
+  color:var(--cat-color);
+  pointer-events:none;z-index:55;
+  animation:floatUp 1s ease-out forwards;
+}
+@keyframes floatUp{
+  0%{opacity:1;transform:translateY(0) scale(1)}
+  100%{opacity:0;transform:translateY(-80px) scale(1.4)}
+}
+
+/* Color burst */
+.color-burst{
+  position:fixed;inset:0;z-index:45;pointer-events:none;
+  opacity:0;transition:opacity 0.1s ease;
+}
+.color-burst.flash{opacity:0.12}
+
+/* ============================================ */
+/*  SCORE SCREEN                                */
+/* ============================================ */
+#score-screen{gap:clamp(16px,3vh,28px)}
+
+.score-big{
+  font-family:var(--font-q);
+  font-size:clamp(6rem,20vw,10rem);
+  line-height:1;
+  -webkit-text-stroke:3px var(--cat-color);
+  color:transparent;
+  text-shadow:0 0 40px rgba(255,224,0,0.15);
+  position:relative;
+}
+.score-big .score-slash{
+  font-size:0.35em;
+  -webkit-text-stroke:2px rgba(255,255,255,0.2);
+  color:transparent;
+}
+
+.rank-reveal{
+  font-family:var(--font-q);
+  font-size:clamp(1.2rem,4vw,1.8rem);
+  letter-spacing:3px;
+  clip-path:inset(0 100% 0 0);
+  transition:clip-path 0.6s cubic-bezier(0.4,0,0.2,1) 0.5s;
+}
+.rank-reveal.show{clip-path:inset(0 0 0 0)}
+
+.score-pills{
+  display:flex;gap:6px;flex-wrap:wrap;justify-content:center;
+}
+.spill{
+  width:32px;height:32px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-size:0.7rem;font-weight:800;
+  opacity:0;transform:scale(0);
+  transition:all 0.3s cubic-bezier(0.34,1.56,0.64,1);
+}
+.spill.show{opacity:1;transform:scale(1)}
+.spill.ok{background:rgba(0,255,136,0.15);color:#00FF88;border:1px solid rgba(0,255,136,0.3)}
+.spill.no{background:rgba(255,51,102,0.1);color:#FF3366;border:1px solid rgba(255,51,102,0.2)}
+
+.score-actions{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+
+.s-btn{
+  font-family:var(--font-q);font-size:0.85rem;
+  letter-spacing:2px;padding:14px 28px;
+  background:transparent;
+  border:1.5px solid rgba(255,255,255,0.12);
+  color:var(--white);border-radius:10px;
+  cursor:pointer;transition:all 0.3s ease;
+}
+.s-btn:hover{border-color:var(--cat-color);color:var(--cat-color);box-shadow:0 0 20px rgba(255,224,0,0.1)}
+.s-btn.primary{background:var(--cat-color);color:#0D0D0D;border-color:var(--cat-color)}
+.s-btn.primary:hover{box-shadow:0 0 30px rgba(255,224,0,0.3);transform:translateY(-2px)}
+
+/* ===== RESPONSIVE ===== */
+@media(max-width:500px){
+  .bubble{width:clamp(80px,26vw,100px);height:clamp(80px,26vw,100px)}
+  .bub-icon{font-size:1.6rem}
+  .bub-name{font-size:0.5rem}
+}
+</style>
+</head>
+<body>
+
+<canvas id="confetti-bg"></canvas>
+<canvas id="confetti-burst"></canvas>
+<div id="wipe"></div>
+
+<!-- HUD -->
+<div class="hud" id="hud">
+  <div class="hud-cat" id="hud-cat">BOLLYWOOD</div>
+  <div class="hud-dots" id="hud-dots"></div>
+  <div class="hud-score" id="hud-score">0</div>
+</div>
+
+<!-- Color burst -->
+<div class="color-burst" id="color-burst"></div>
+
+<!-- ========== LANDING ========== -->
+<div class="scr on" id="landing">
+  <div class="land-title">EMOJIQ</div>
+  <div class="land-sub">Guess the movie from emojis</div>
+
+  <div class="bubbles" id="bubbles">
+    <div class="bubble" data-cat="bollywood" onclick="pickCat('bollywood')"
+      style="background:linear-gradient(135deg,#FF6B35,#E91E8C);--dur:3.5s;--del:0s">
+      <span class="bub-icon">🎬</span><span class="bub-name">BOLLYWOOD</span>
+    </div>
+    <div class="bubble" data-cat="hollywood" onclick="pickCat('hollywood')"
+      style="background:linear-gradient(135deg,#FFD700,#E53E3E);--dur:4s;--del:-0.5s">
+      <span class="bub-icon">🎥</span><span class="bub-name">HOLLYWOOD</span>
+    </div>
+    <div class="bubble" data-cat="kollywood" onclick="pickCat('kollywood')"
+      style="background:linear-gradient(135deg,#6B21A8,#06B6D4);--dur:3.8s;--del:-1s">
+      <span class="bub-icon">🎭</span><span class="bub-name">KOLLYWOOD</span>
+    </div>
+    <div class="bubble" data-cat="tollywood" onclick="pickCat('tollywood')"
+      style="background:linear-gradient(135deg,#F97316,#FACC15);--dur:4.2s;--del:-0.3s">
+      <span class="bub-icon">🌟</span><span class="bub-name">TOLLYWOOD</span>
+    </div>
+    <div class="bubble" data-cat="mollywood" onclick="pickCat('mollywood')"
+      style="background:linear-gradient(135deg,#0D9488,#059669);--dur:3.6s;--del:-0.8s">
+      <span class="bub-icon">🌴</span><span class="bub-name">MOLLYWOOD</span>
+    </div>
+    <div class="bubble" data-cat="kpop" onclick="pickCat('kpop')"
+      style="background:linear-gradient(135deg,#EC4899,#C084FC);--dur:3.4s;--del:-1.2s">
+      <span class="bub-icon">🎵</span><span class="bub-name">K-POP</span>
+    </div>
+    <div class="bubble" data-cat="anime" onclick="pickCat('anime')"
+      style="background:linear-gradient(135deg,#3B82F6,#8B5CF6);--dur:4.1s;--del:-0.6s">
+      <span class="bub-icon">⚡</span><span class="bub-name">ANIME</span>
+    </div>
+  </div>
+</div>
+
+<!-- ========== QUESTION ========== -->
+<div class="scr" id="question">
+  <div class="emoji-row" id="emoji-row"></div>
+
+  <div class="timer-wrap">
+    <svg class="timer-svg" viewBox="0 0 90 90">
+      <circle class="timer-bg" cx="45" cy="45" r="40"/>
+      <circle class="timer-fg" id="timer-fg" cx="45" cy="45" r="40"/>
+    </svg>
+    <div class="timer-num" id="timer-num">20</div>
+  </div>
+
+  <div class="answer-wrap">
+    <input class="answer-input" id="answer-input" placeholder="Type your answer..." autocomplete="off" spellcheck="false">
+  </div>
+  <button class="submit-btn" id="submit-btn" onclick="submitAnswer()">SUBMIT</button>
+
+  <div class="reveal-text" id="reveal-text"></div>
+</div>
+
+<!-- ========== SCORE ========== -->
+<div class="scr" id="score-screen">
+  <div class="score-big" id="score-big">0<span class="score-slash">/10</span></div>
+  <div class="rank-reveal" id="rank-reveal">EMOJI MASTER</div>
+  <div class="score-pills" id="score-pills"></div>
+  <div class="score-actions">
+    <button class="s-btn primary" onclick="shareScore()">📤 SHARE</button>
+    <button class="s-btn" onclick="playAgain()">🔄 PLAY AGAIN</button>
+    <button class="s-btn" onclick="goHome()">🏠 HOME</button>
+  </div>
+</div>
+
+<script>
+// ============================================================
+//  QUIZ DATABASE
+// ============================================================
+const QUIZDB = {
+  bollywood: [
+    { emojis:'👫🚢💔', answer:'Titanic... just kidding! Dil Se', accepts:['dil se','dilse'] },
+    { emojis:'🤴🗡️🏰💃', answer:'Bajirao Mastani', accepts:['bajirao mastani','bajirao','baajirao mastani'] },
+    { emojis:'🏍️👨‍👩‍👦🔫😢', answer:'Sholay', accepts:['sholay'] },
+    { emojis:'👰🤵💍✈️🗽', answer:'Dilwale Dulhania Le Jayenge', accepts:['dilwale dulhania le jayenge','ddlj','dilwale'] },
+    { emojis:'🧔🔫💰🎰', answer:'Don', accepts:['don'] },
+    { emojis:'🤼‍♀️👧🥇🇮🇳', answer:'Dangal', accepts:['dangal'] },
+    { emojis:'🐯🚤🌊🙏', answer:'Life of Pi', accepts:['life of pi'] },
+    { emojis:'👻👰😱🏚️', answer:'Stree', accepts:['stree'] },
+    { emojis:'🏏🇮🇳🏆83️⃣', answer:'83', accepts:['83','eighty three'] },
+    { emojis:'🤖👦🧪🛸', answer:'Koi Mil Gaya', accepts:['koi mil gaya','koi mil gya','koi milgaya'] },
+    { emojis:'🎓👨‍🎓🤪🏫3️⃣', answer:'3 Idiots', accepts:['3 idiots','three idiots'] },
+    { emojis:'✈️😍💃🌹', answer:'Jab We Met', accepts:['jab we met'] },
+    { emojis:'💀👻🎃💪', answer:'Go Goa Gone', accepts:['go goa gone'] },
+    { emojis:'👨‍👩‍👧👨‍👧🤰🏥', answer:'Good Newwz', accepts:['good newwz','good news'] },
+    { emojis:'🏠👨‍👩‍👦‍👦💔🎭', answer:'Kabhi Khushi Kabhie Gham', accepts:['kabhi khushi kabhie gham','k3g','kabhi khushi kabhi gham'] },
+  ],
+  hollywood: [
+    { emojis:'🦁👑🌅🐗🐦', answer:'The Lion King', accepts:['the lion king','lion king'] },
+    { emojis:'🕷️🦸‍♂️🏙️🕸️', answer:'Spider-Man', accepts:['spider man','spiderman','spider-man'] },
+    { emojis:'🧙‍♂️💍🌋👁️', answer:'Lord of the Rings', accepts:['lord of the rings','lotr'] },
+    { emojis:'🤖❤️🌱🚀', answer:'WALL-E', accepts:['wall-e','walle','wall e'] },
+    { emojis:'🦈🏊‍♂️😱🚤', answer:'Jaws', accepts:['jaws'] },
+    { emojis:'👨‍🚀🌌♾️🕳️', answer:'Interstellar', accepts:['interstellar'] },
+    { emojis:'🃏🤡🦇🌃', answer:'The Dark Knight', accepts:['the dark knight','dark knight'] },
+    { emojis:'🥊🏃‍♂️🥇🇺🇸', answer:'Rocky', accepts:['rocky'] },
+    { emojis:'🧊🚢💎👫', answer:'Titanic', accepts:['titanic'] },
+    { emojis:'👽☎️🚲🌕', answer:'E.T.', accepts:['et','e.t.','e.t'] },
+    { emojis:'🏴‍☠️🧭⚓💀', answer:'Pirates of the Caribbean', accepts:['pirates of the caribbean','pirates'] },
+    { emojis:'💊🔴🔵🕶️🥋', answer:'The Matrix', accepts:['the matrix','matrix'] },
+    { emojis:'🦖🏝️🧬🔬', answer:'Jurassic Park', accepts:['jurassic park','jurassic world'] },
+    { emojis:'👻🔫👨‍🔬🏚️', answer:'Ghostbusters', accepts:['ghostbusters','ghost busters'] },
+    { emojis:'🧊❄️👸⛄🎵', answer:'Frozen', accepts:['frozen'] },
+  ],
+  kollywood: [
+    { emojis:'🐐👨‍🌾⚔️👑', answer:'Asuran', accepts:['asuran'] },
+    { emojis:'🎓👨‍🎓📝🏫', answer:'3', accepts:['3','moonu','three'] },
+    { emojis:'🏍️😎🤜🔥', answer:'Kaithi', accepts:['kaithi'] },
+    { emojis:'🔫👮‍♂️💀⚖️', answer:'Theri', accepts:['theri'] },
+    { emojis:'🤖👨🔧🦾', answer:'Enthiran', accepts:['enthiran','robot'] },
+    { emojis:'🐘🌲🏹😤', answer:'Kumki', accepts:['kumki'] },
+    { emojis:'👨‍👦🎓😢💪', answer:'Appa', accepts:['appa'] },
+    { emojis:'🏏🇮🇳😎🏆', answer:'Kanaa', accepts:['kanaa'] },
+    { emojis:'🎵🥁👨‍🎤💃', answer:'Maari', accepts:['maari'] },
+    { emojis:'🔪👻😱🌙', answer:'Pizza', accepts:['pizza'] },
+  ],
+  tollywood: [
+    { emojis:'🐍👑⚔️🔱', answer:'Baahubali', accepts:['baahubali','bahubali'] },
+    { emojis:'🏋️‍♂️💪🤼😤', answer:'Pushpa', accepts:['pushpa'] },
+    { emojis:'🦁👑⚔️🛡️', answer:'RRR', accepts:['rrr'] },
+    { emojis:'🎰💰🃏😎', answer:'Race Gurram', accepts:['race gurram'] },
+    { emojis:'👨‍👦😢🏥💔', answer:'Shiva', accepts:['shiva'] },
+    { emojis:'🤖🔫💥🌍', answer:'Saaho', accepts:['saaho'] },
+    { emojis:'🏍️😎🔥🤘', answer:'Arjun Reddy', accepts:['arjun reddy'] },
+    { emojis:'👊😡⚖️💪', answer:'Temper', accepts:['temper'] },
+    { emojis:'🎤🎵💔😭', answer:'Arya', accepts:['arya'] },
+    { emojis:'🏝️🌊⛵😱', answer:'Chatrapathi', accepts:['chatrapathi'] },
+  ],
+  mollywood: [
+    { emojis:'🚗🏎️💨🏁', answer:'Kochavva Paulo Ayyappa Coelho', accepts:['kochavva','kochavva paulo'] },
+    { emojis:'👨‍👦‍👦🏠💔⚖️', answer:'Drishyam', accepts:['drishyam'] },
+    { emojis:'🧔🔫😎🏍️', answer:'Lucifer', accepts:['lucifer'] },
+    { emojis:'👻😱🏚️🌙', answer:'Bhoothakaalam', accepts:['bhoothakaalam','bhootha kaalam'] },
+    { emojis:'🎓📝🤪😂', answer:'Premam', accepts:['premam'] },
+    { emojis:'✈️🌍👨‍✈️😎', answer:'Take Off', accepts:['take off','takeoff'] },
+    { emojis:'🐟🌊🚢⚓', answer:'Jallikattu', accepts:['jallikattu'] },
+    { emojis:'📱💔😢🤳', answer:'Kumbalangi Nights', accepts:['kumbalangi nights','kumbalangi'] },
+    { emojis:'👮‍♂️🔫💀👨‍⚖️', answer:'Ayyappanum Koshiyum', accepts:['ayyappanum koshiyum'] },
+    { emojis:'🏝️🌴☀️😎', answer:'Charlie', accepts:['charlie'] },
+  ],
+  kpop: [
+    { emojis:'🔥🧈💜💃', answer:'Butter - BTS', accepts:['butter','butter bts'] },
+    { emojis:'💗🖤🎀👩‍🎤4️⃣', answer:'BLACKPINK', accepts:['blackpink','black pink'] },
+    { emojis:'🎲🃏🤞👦7️⃣', answer:'DICE - Seventeen', accepts:['dice','dice seventeen'] },
+    { emojis:'🌸🌙💫👸', answer:'Flower - JISOO', accepts:['flower','flower jisoo'] },
+    { emojis:'🍦☀️🏖️💃', answer:'Ice Cream - BLACKPINK', accepts:['ice cream','ice cream blackpink'] },
+    { emojis:'💣💥🔥🎤', answer:'Dynamite - BTS', accepts:['dynamite','dynamite bts'] },
+    { emojis:'🧟‍♂️👻🎃🤖', answer:'Monster - EXO', accepts:['monster','monster exo'] },
+    { emojis:'🦋💙🌊👑', answer:'Blue Hour - TXT', accepts:['blue hour','blue hour txt'] },
+    { emojis:'🐍👠💅😈', answer:'Savage - aespa', accepts:['savage','savage aespa'] },
+    { emojis:'🎭🤡💔😢', answer:'Fake Love - BTS', accepts:['fake love','fake love bts'] },
+  ],
+  anime: [
+    { emojis:'🍜🦊👦🍥', answer:'Naruto', accepts:['naruto'] },
+    { emojis:'🏴‍☠️🧢⚓🗺️', answer:'One Piece', accepts:['one piece','onepiece'] },
+    { emojis:'⚔️👹🌙🗡️', answer:'Demon Slayer', accepts:['demon slayer','kimetsu no yaiba'] },
+    { emojis:'💀📓✍️🍎', answer:'Death Note', accepts:['death note','deathnote'] },
+    { emojis:'🥊👨‍🦲😤💪', answer:'One Punch Man', accepts:['one punch man','opm'] },
+    { emojis:'⚡👦🏫🦸', answer:'My Hero Academia', accepts:['my hero academia','mha','boku no hero'] },
+    { emojis:'🐉🟠7️⃣⭐', answer:'Dragon Ball', accepts:['dragon ball','dragonball','dragon ball z','dbz'] },
+    { emojis:'👻🎣👦😱', answer:'Jujutsu Kaisen', accepts:['jujutsu kaisen','jjk'] },
+    { emojis:'⚔️🗡️🎮🌐', answer:'Sword Art Online', accepts:['sword art online','sao'] },
+    { emojis:'🧊❄️🔥👦', answer:'Todoroki / My Hero Academia', accepts:['todoroki','my hero academia'] },
+  ],
+};
+
+const CAT_COLORS = {
+  bollywood:'#FF6B35',
+  hollywood:'#FFD700',
+  kollywood:'#A855F7',
+  tollywood:'#F97316',
+  mollywood:'#0D9488',
+  kpop:'#EC4899',
+  anime:'#3B82F6',
+};
+
+const RANKS = [
+  { min:10, text:'EMOJI GOD 👑', color:'#FFD700' },
+  { min:8,  text:'EMOJI MASTER 🏆', color:'#00FF88' },
+  { min:6,  text:'PRETTY GOOD 👍', color:'#00D4FF' },
+  { min:4,  text:'NOT BAD 🤔', color:'#FFE000' },
+  { min:2,  text:'NEEDS PRACTICE 😅', color:'#FF8C00' },
+  { min:0,  text:'EMOJI NOOB 💀', color:'#FF3366' },
+];
+
+const TOTAL_Q = 10;
+const TIME_LIMIT = 20;
+
+// ============================================================
+//  STATE
+// ============================================================
+let cat = null;
+let questions = [];
+let qi = 0;
+let score = 0;
+let results = []; // true/false per round
+let timerInt = null;
+let timeLeft = 0;
+let answered = false;
+
+// ============================================================
+//  CONFETTI BACKGROUND (subtle drift)
+// ============================================================
+const bgC = document.getElementById('confetti-bg');
+const bgX = bgC.getContext('2d');
+let bgParts = [];
+
+function resizeBg(){ bgC.width=innerWidth; bgC.height=innerHeight; }
+addEventListener('resize', resizeBg); resizeBg();
+
+function initBgConfetti(){
+  bgParts=[];
+  const colors=['#FF6B6B','#FFE66D','#4ECDC4','#A855F7','#EC4899','#3B82F6','#00FF88','#FFD700'];
+  for(let i=0;i<60;i++){
+    bgParts.push({
+      x:Math.random()*bgC.width,
+      y:Math.random()*bgC.height,
+      w:3+Math.random()*5,
+      h:2+Math.random()*3,
+      rot:Math.random()*360,
+      rotSpeed:0.5+Math.random()*2,
+      vy:0.15+Math.random()*0.4,
+      vx:(Math.random()-0.5)*0.3,
+      color:colors[Math.floor(Math.random()*colors.length)],
+      alpha:0.15+Math.random()*0.15,
+    });
+  }
+}
+
+function animBgConfetti(){
+  bgX.clearRect(0,0,bgC.width,bgC.height);
+  bgParts.forEach(p=>{
+    p.y+=p.vy; p.x+=p.vx; p.rot+=p.rotSpeed;
+    if(p.y>bgC.height+10){p.y=-10;p.x=Math.random()*bgC.width}
+    if(p.x<-10)p.x=bgC.width+10;
+    if(p.x>bgC.width+10)p.x=-10;
+    bgX.save();
+    bgX.translate(p.x,p.y);
+    bgX.rotate(p.rot*Math.PI/180);
+    bgX.globalAlpha=p.alpha;
+    bgX.fillStyle=p.color;
+    bgX.fillRect(-p.w/2,-p.h/2,p.w,p.h);
+    bgX.restore();
+  });
+  requestAnimationFrame(animBgConfetti);
+}
+initBgConfetti();
+animBgConfetti();
+
+// ============================================================
+//  CONFETTI BURST (score screen)
+// ============================================================
+const burstC = document.getElementById('confetti-burst');
+const burstX = burstC.getContext('2d');
+let burstParts = [];
+
+function resizeBurst(){ burstC.width=innerWidth; burstC.height=innerHeight; }
+addEventListener('resize', resizeBurst); resizeBurst();
+
+function fireBurst(cx,cy,count){
+  const colors=['#FF6B6B','#FFE66D','#4ECDC4','#A855F7','#EC4899','#3B82F6','#00FF88','#FFD700','#FF8C00','#FF3366'];
+  for(let i=0;i<count;i++){
+    const a=Math.random()*Math.PI*2;
+    const sp=4+Math.random()*10;
+    burstParts.push({
+      x:cx,y:cy,
+      vx:Math.cos(a)*sp,
+      vy:Math.sin(a)*sp - 3,
+      w:4+Math.random()*6,
+      h:3+Math.random()*4,
+      rot:Math.random()*360,
+      rotS:3+Math.random()*8,
+      color:colors[Math.floor(Math.random()*colors.length)],
+      life:1,decay:0.008+Math.random()*0.012,
+    });
+  }
+}
+
+function animBurst(){
+  burstX.clearRect(0,0,burstC.width,burstC.height);
+  burstParts=burstParts.filter(p=>{
+    p.x+=p.vx; p.y+=p.vy; p.vy+=0.15; p.rot+=p.rotS; p.life-=p.decay;
+    if(p.life<=0) return false;
+    burstX.save();
+    burstX.translate(p.x,p.y);
+    burstX.rotate(p.rot*Math.PI/180);
+    burstX.globalAlpha=p.life;
+    burstX.fillStyle=p.color;
+    burstX.fillRect(-p.w/2,-p.h/2,p.w,p.h);
+    burstX.restore();
+    return true;
+  });
+  requestAnimationFrame(animBurst);
+}
+animBurst();
+
+// ============================================================
+//  WIPE TRANSITION
+// ============================================================
+function wipe(cb){
+  const w = document.getElementById('wipe');
+  w.style.background = `var(--cat-color)`;
+  w.classList.remove('out');
+  w.classList.add('go');
+  setTimeout(()=>{
+    cb();
+    w.classList.remove('go');
+    w.classList.add('out');
+    setTimeout(()=> w.classList.remove('out'), 400);
+  }, 380);
+}
+
+function show(id){
+  document.querySelectorAll('.scr').forEach(s=>s.classList.remove('on'));
+  document.getElementById(id).classList.add('on');
+}
+
+// ============================================================
+//  CATEGORY SELECTION
+// ============================================================
+function pickCat(key){
+  cat = key;
+  document.documentElement.style.setProperty('--cat-color', CAT_COLORS[key]);
+
+  // Pop the clicked bubble, shrink others
+  document.querySelectorAll('.bubble').forEach(b=>{
+    if(b.dataset.cat===key) b.classList.add('pop');
+    else b.classList.add('shrink');
+  });
+
+  setTimeout(()=>{
+    // Reset bubbles for later
+    document.querySelectorAll('.bubble').forEach(b=>{
+      b.classList.remove('pop','shrink');
+    });
+    startQuiz();
+  }, 500);
+}
+
+function goHome(){
+  wipe(()=>{
+    document.getElementById('hud').classList.remove('on');
+    show('landing');
+  });
+}
+
+function playAgain(){
+  startQuiz();
+}
+
+// ============================================================
+//  QUIZ ENGINE
+// ============================================================
+function startQuiz(){
+  // Pick TOTAL_Q random questions
+  const pool = [...QUIZDB[cat]];
+  questions = [];
+  for(let i=0;i<Math.min(TOTAL_Q, pool.length);i++){
+    const idx = Math.floor(Math.random()*pool.length);
+    questions.push(pool.splice(idx,1)[0]);
+  }
+
+  qi=0; score=0; results=[];
+
+  // Build HUD dots
+  const dots = document.getElementById('hud-dots');
+  dots.innerHTML='';
+  for(let i=0;i<questions.length;i++){
+    const d=document.createElement('div');
+    d.className='dot'+(i===0?' cur':'');
+    d.id='qdot'+i;
+    dots.appendChild(d);
+  }
+  document.getElementById('hud-score').textContent='0';
+  document.getElementById('hud-cat').textContent=cat.toUpperCase();
+
+  wipe(()=>{
+    document.getElementById('hud').classList.add('on');
+    show('question');
+    loadQuestion();
+  });
+}
+
+function loadQuestion(){
+  answered=false;
+  const q = questions[qi];
+
+  // Update dots
+  for(let i=0;i<questions.length;i++){
+    const d=document.getElementById('qdot'+i);
+    d.className='dot';
+    if(i<results.length) d.classList.add(results[i]?'done':'wrong');
+    if(i===qi) d.classList.add('cur');
+  }
+
+  // Emojis
+  const row = document.getElementById('emoji-row');
+  row.innerHTML='';
+  const chars = [...q.emojis].filter(c=>c.trim());
+  chars.forEach((ch,i)=>{
+    // Filter out variation selectors etc
+    if(ch.charCodeAt(0) < 128 && ch !== '️') return;
+    const span = document.createElement('span');
+    span.className='emoji-char';
+    span.textContent=ch;
+    span.style.animationDelay=(i*0.1)+'s';
+    row.appendChild(span);
+  });
+
+  // Actually let's just display the emojis string split properly
+  row.innerHTML='';
+  // Use regex to split emoji sequences
+  const emojiArr = Array.from(q.emojis.match(/\p{Extended_Pictographic}(\u200d\p{Extended_Pictographic}|\uFE0F)*/gu) || []);
+  emojiArr.forEach((em,i)=>{
+    const span = document.createElement('span');
+    span.className='emoji-char';
+    span.textContent=em;
+    span.style.animationDelay=(i*0.1)+'s';
+    row.appendChild(span);
+  });
+
+  // Input
+  const inp = document.getElementById('answer-input');
+  inp.value='';
+  inp.className='answer-input';
+  inp.disabled=false;
+  inp.focus();
+
+  // Reveal
+  document.getElementById('reveal-text').classList.remove('show');
+  document.getElementById('reveal-text').textContent='';
+
+  // Timer
+  startTimer();
+}
+
+function startTimer(){
+  timeLeft=TIME_LIMIT;
+  const num=document.getElementById('timer-num');
+  const fg=document.getElementById('timer-fg');
+  const circ=2*Math.PI*40; // ~251
+  fg.style.strokeDashoffset='0';
+  fg.classList.remove('danger');
+  num.classList.remove('danger');
+  num.textContent=timeLeft;
+
+  clearInterval(timerInt);
+  timerInt=setInterval(()=>{
+    timeLeft--;
+    num.textContent=timeLeft;
+    const pct=1-timeLeft/TIME_LIMIT;
+    fg.style.strokeDashoffset = circ*pct;
+
+    if(timeLeft<=10){
+      fg.classList.add('danger');
+      num.classList.add('danger');
+    }
+    if(timeLeft<=0){
+      clearInterval(timerInt);
+      handleTimeout();
+    }
+  },1000);
+}
+
+function submitAnswer(){
+  if(answered) return;
+  const inp=document.getElementById('answer-input');
+  const val=inp.value.trim().toLowerCase();
+  if(!val) return;
+
+  clearInterval(timerInt);
+  answered=true;
+
+  const q=questions[qi];
+  const correct = q.accepts.some(a=>val.includes(a) || a.includes(val));
+
+  if(correct){
+    inp.classList.add('correct');
+    score++;
+    results.push(true);
+    document.getElementById('hud-score').textContent=score;
+
+    // Color burst
+    colorBurst(CAT_COLORS[cat]);
+    // +1 particles
+    spawnPlusOnes(3);
+
+  } else {
+    inp.classList.add('wrong');
+    results.push(false);
+    // Shake screen
+    document.getElementById('question').style.animation='screenShake 0.4s ease';
+    setTimeout(()=>document.getElementById('question').style.animation='',500);
+    // Show correct answer
+    colorBurst('#FF3366');
+  }
+
+  // Reveal
+  const rev=document.getElementById('reveal-text');
+  rev.textContent=(correct?'✅ ':'❌ ')+q.answer;
+  rev.style.color=correct?'#00FF88':'#FF3366';
+  setTimeout(()=>rev.classList.add('show'),100);
+
+  inp.disabled=true;
+
+  setTimeout(()=> nextQuestion(), 1800);
+}
+
+document.getElementById('answer-input').addEventListener('keydown',e=>{
+  if(e.key==='Enter') submitAnswer();
+});
+
+function handleTimeout(){
+  if(answered) return;
+  answered=true;
+  results.push(false);
+  const inp=document.getElementById('answer-input');
+  inp.classList.add('wrong');
+  inp.disabled=true;
+
+  colorBurst('#FF3366');
+
+  const rev=document.getElementById('reveal-text');
+  rev.textContent='⏰ '+questions[qi].answer;
+  rev.style.color='#FF3366';
+  setTimeout(()=>rev.classList.add('show'),100);
+
+  setTimeout(()=>nextQuestion(), 1800);
+}
+
+function nextQuestion(){
+  qi++;
+  if(qi>=questions.length){
+    showScoreScreen();
+  } else {
+    wipe(()=>loadQuestion());
+  }
+}
+
+// ============================================================
+//  SCORE SCREEN
+// ============================================================
+function showScoreScreen(){
+  clearInterval(timerInt);
+  document.getElementById('hud').classList.remove('on');
+
+  const rank = RANKS.find(r=> score>=r.min);
+
+  wipe(()=>{
+    show('score-screen');
+
+    // Animate score counter
+    const bigEl = document.getElementById('score-big');
+    animCount(bigEl, 0, score, 800, v=>`${v}<span class="score-slash">/${questions.length}</span>`);
+
+    // Rank reveal
+    const rv=document.getElementById('rank-reveal');
+    rv.textContent=rank.text;
+    rv.style.color=rank.color;
+    rv.classList.remove('show');
+    setTimeout(()=>rv.classList.add('show'),600);
+
+    // Pills
+    const pills=document.getElementById('score-pills');
+    pills.innerHTML='';
+    results.forEach((r,i)=>{
+      const p=document.createElement('div');
+      p.className='spill '+(r?'ok':'no');
+      p.textContent=r?'✓':'✗';
+      pills.appendChild(p);
+      setTimeout(()=>p.classList.add('show'),200+i*60);
+    });
+
+    // Confetti burst
+    setTimeout(()=>{
+      fireBurst(innerWidth/2,innerHeight/3,120);
+      fireBurst(innerWidth*0.3,innerHeight/2,60);
+      fireBurst(innerWidth*0.7,innerHeight/2,60);
+    },400);
+  });
+}
+
+function animCount(el, from, to, dur, fmt){
+  const t0=performance.now();
+  function step(now){
+    const p=Math.min((now-t0)/dur,1);
+    const ease=1-Math.pow(1-p,3);
+    const v=Math.round(from+(to-from)*ease);
+    el.innerHTML=fmt?fmt(v):v;
+    if(p<1)requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
+
+function shareScore(){
+  const rank=RANKS.find(r=>score>=r.min);
+  const text=`🎮 EmojiQ - ${cat.charAt(0).toUpperCase()+cat.slice(1)} Challenge\n\n`+
+    `I scored ${score}/${questions.length}! ${rank.text}\n\n`+
+    results.map((r,i)=>r?'🟢':'🔴').join('')+'\n\n'+
+    `Can you beat me? Try it now!`;
+  
+  if(navigator.share){
+    navigator.share({title:'EmojiQ Score',text}).catch(()=>{});
+  } else {
+    navigator.clipboard.writeText(text).then(()=>{
+      alert('Score copied to clipboard!');
+    }).catch(()=>{});
+  }
+}
+
+// ============================================================
+//  VISUAL FX
+// ============================================================
+function colorBurst(color){
+  const el=document.getElementById('color-burst');
+  el.style.background=color;
+  el.classList.add('flash');
+  setTimeout(()=>el.classList.remove('flash'),150);
+}
+
+function spawnPlusOnes(count){
+  for(let i=0;i<count;i++){
+    const el=document.createElement('div');
+    el.className='plus-one';
+    el.textContent='+1';
+    el.style.left=(innerWidth/2-40+Math.random()*80)+'px';
+    el.style.top=(innerHeight/2+Math.random()*60)+'px';
+    el.style.animationDelay=(i*0.15)+'s';
+    document.body.appendChild(el);
+    setTimeout(()=>el.remove(),1200);
+  }
+}
+
+// ============================================================
+//  INIT
+// ============================================================
+</script>
+</body>
+</html>
